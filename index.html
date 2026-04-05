@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linear Mixed-Effects Models — Class 4</title>
+<style>
+  :root{--primary:#6C63FF;--secondary:#FF6584;--accent:#43E97B;--bg:#0f0f1a;--card:#1a1a2e;--text:#e0e0e0;--muted:#888;--border:#2a2a40}
+  *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}.container{max-width:900px;margin:0 auto;padding:20px}header{text-align:center;padding:60px 20px 40px;background:linear-gradient(135deg,#1a1a2e,#16213e);border-bottom:3px solid var(--primary)}header h1{font-size:2.4em;color:#fff;margin-bottom:10px}header .subtitle{color:var(--primary);font-size:1.2em}header .meta{color:var(--muted);margin-top:10px;font-size:.9em}nav{background:var(--card);border-bottom:1px solid var(--border);padding:15px 0;position:sticky;top:0;z-index:100}nav .container{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}nav a{color:var(--primary);text-decoration:none;padding:5px 12px;border-radius:20px;font-size:.85em;border:1px solid var(--border);transition:all .3s}nav a:hover{background:var(--primary);color:#fff}section{margin:40px 0}h2{color:var(--primary);font-size:1.8em;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid var(--border)}h3{color:var(--secondary);font-size:1.3em;margin:25px 0 15px}h4{color:var(--accent);margin:15px 0 10px}p{margin-bottom:15px}ul,ol{margin:0 0 15px 20px}li{margin-bottom:6px}.card{background:var(--card);border-radius:12px;padding:25px;margin:20px 0;border-left:4px solid var(--primary)}.card.warning{border-left-color:var(--secondary)}.card.success{border-left-color:var(--accent)}.card.example{border-left-color:#FFD93D;background:#1a1a28}table{width:100%;border-collapse:collapse;margin:15px 0}th{background:var(--primary);color:#fff;padding:12px 15px;text-align:left}td{padding:10px 15px;border-bottom:1px solid var(--border)}tr:hover td{background:#1f1f35}code{background:#12121f;color:#43E97B;padding:2px 8px;border-radius:4px;font-family:'Fira Code',monospace;font-size:.9em}pre{background:#12121f;padding:20px;border-radius:8px;overflow-x:auto;margin:15px 0;border:1px solid var(--border)}pre code{padding:0}.formula{background:linear-gradient(135deg,#1a1a2e,#16213e);padding:20px;border-radius:10px;text-align:center;font-size:1.3em;margin:20px 0;border:2px solid var(--primary);font-family:'Fira Code',monospace;color:#FFD93D}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:15px 0}.comparison>div{background:var(--card);padding:20px;border-radius:10px}@media(max-width:600px){.comparison{grid-template-columns:1fr}}.quiz{background:#1a1a2e;border:2px solid var(--primary);border-radius:12px;padding:25px;margin:25px 0}.quiz h3{color:#FFD93D;margin-top:0}.quiz-q{margin:15px 0}.quiz-q p{font-weight:bold;color:#fff}.options label{display:block;padding:8px 15px;margin:5px 0;background:var(--card);border-radius:8px;cursor:pointer;transition:all .3s;border:1px solid transparent}.options label:hover{border-color:var(--primary)}.options input[type="radio"]{margin-right:10px}.reveal-btn{background:var(--primary);color:#fff;border:none;padding:10px 25px;border-radius:8px;cursor:pointer;font-size:1em;margin-top:15px;transition:all .3s}.reveal-btn:hover{background:#5a52e0;transform:scale(1.02)}.answer{display:none;margin-top:15px;padding:15px;background:#0d2818;border-radius:8px;border:1px solid var(--accent)}.answer.show{display:block}.exercise{background:#1a1520;border:2px solid var(--secondary);border-radius:12px;padding:25px;margin:25px 0}.exercise h3{color:var(--secondary);margin-top:0}.key-point{background:linear-gradient(135deg,#2d1b69,#1a1a2e);padding:20px;border-radius:10px;margin:15px 0;border-left:4px solid #FFD93D}.key-point::before{content:"💡 ";font-size:1.2em}footer{text-align:center;padding:40px;color:var(--muted);border-top:1px solid var(--border);margin-top:60px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Linear Mixed-Effects Models</h1>
+  <div class="subtitle">Class 4 — Getting p-values for Mixed Models</div>
+  <div class="meta">Bernd Figner • Radboud University • Made with 🐂 by Peelu</div>
+</header>
+<nav><div class="container">
+  <a href="#recap">Recap</a>
+  <a href="#interactions">Interactions</a>
+  <a href="#big-idea">Big Idea</a>
+  <a href="#lrt">LRT</a>
+  <a href="#pb">Bootstrapped LRT</a>
+  <a href="#kr">KR F-test</a>
+  <a href="#type23">Type 2 vs 3</a>
+  <a href="#convenience">Convenience Functions</a>
+  <a href="#parallel">Parallel</a>
+  <a href="#summary">Summary</a>
+  <a href="#lmertest-warning">lmerTest Warning</a>
+  <a href="#exercises">Exercises</a>
+  <a href="#quiz">Quiz</a>
+</div></nav>
+<div class="container">
+
+<!-- ===== SECTION 1: RECAP ===== -->
+<section id="recap">
+<h2>🔄 Recap: Random Slopes Formula</h2>
+
+<div class="card">
+<h4>From Class 3 — The Combined Formula</h4>
+<div class="formula">Yᵢⱼ = (b₀ + u₀ⱼ) + (b₁ + u₁ⱼ)Xᵢⱼ + εᵢⱼ</div>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th>Type</th></tr>
+<tr><td><strong>b₀</strong></td><td>Overall (fixed) intercept</td><td style="color:var(--primary)">Fixed</td></tr>
+<tr><td><strong>u₀ⱼ</strong></td><td>Participant j's deviation from the average intercept ~ N(0, σ²<sub>u0</sub>)</td><td style="color:var(--secondary)">Random</td></tr>
+<tr><td><strong>b₁</strong></td><td>Overall (fixed) slope for X</td><td style="color:var(--primary)">Fixed</td></tr>
+<tr><td><strong>u₁ⱼ</strong></td><td>Participant j's deviation from the average slope ~ N(0, σ²<sub>u1</sub>)</td><td style="color:var(--secondary)">Random</td></tr>
+<tr><td><strong>εᵢⱼ</strong></td><td>Residual error ~ N(0, σ²<sub>e</sub>)</td><td style="color:var(--muted)">Residual</td></tr>
+</table>
+</div>
+
+<h3>Random Correlations</h3>
+<p>When you write <code>(1 + X | Subject)</code>, lme4 also estimates the <strong>correlation</strong> between the random intercept and random slope:</p>
+<div class="formula">
+  <span style="font-size:0.9em;">
+    ⎡u₀ⱼ⎤ ~ N(⎡0⎤, ⎡σ²<sub>u0</sub>&nbsp;&nbsp;&nbsp;ρ·σ<sub>u0</sub>·σ<sub>u1</sub>⎤)<br>
+    ⎣u₁ⱼ⎦ &nbsp;&nbsp;&nbsp;&nbsp;(⎣0⎦, ⎣ρ·σ<sub>u0</sub>·σ<sub>u1</sub>&nbsp;&nbsp;&nbsp;σ²<sub>u1</sub>⎦)
+  </span>
+</div>
+<ul>
+<li><strong>ρ &gt; 0:</strong> Participants who start high also have steeper slopes</li>
+<li><strong>ρ &lt; 0:</strong> Participants who start high have flatter slopes (fan-closing pattern)</li>
+<li><strong>ρ ≈ 0:</strong> Starting point and slope are unrelated</li>
+</ul>
+
+<div class="key-point">
+<strong>Key reminder:</strong> Always include random slopes for within-subject predictors when possible. Omitting them → inflated Type 1 errors! But today's focus: how do we actually get <strong>p-values</strong> for our fixed effects?
+</div>
+</section>
+
+<!-- ===== SECTION 2: INTERPRETING INTERACTIONS ===== -->
+<section id="interactions">
+<h2>🍒 Interpreting Interaction Coefficients</h2>
+
+<h3>The Cherry Pit Spitting Example</h3>
+<p>Imagine a study where participants spit cherry pits over multiple trials. We model distance as a function of gender and trial number:</p>
+<pre><code># Model with interaction
+m <- lmer(distance ~ 1 + gender * c_num_trial + 
+            (1 + c_num_trial | participant), data = cherry)
+
+# Fixed effects output:
+#                        Estimate  Std. Error  t value
+# (Intercept)             218.50       8.23    26.55
+# gender1                  32.75       8.23     3.98
+# c_num_trial               0.58       0.34     1.71
+# gender1:c_num_trial       1.12       0.34     3.29</code></pre>
+
+<div class="card warning">
+<h4>⚠️ Sum-to-Zero Contrasts Are Key Here!</h4>
+<p>In this example, gender uses <strong>sum-to-zero</strong> (deviation) contrasts:</p>
+<ul>
+<li><strong>Female = +1</strong></li>
+<li><strong>Male = -1</strong></li>
+</ul>
+<p>This means the intercept (218.50) is the <strong>grand mean</strong>, not one group's mean!</p>
+</div>
+
+<h3>Computing Predicted Values</h3>
+<div class="card example">
+<h4>How to read the interaction coefficient: gender1:c_num_trial = 1.12</h4>
+<p>The interaction tells us: the <strong>slope of trial</strong> differs between genders by 2 × 1.12 = 2.24 (because sum-to-zero goes from -1 to +1, a difference of 2).</p>
+
+<p><strong>For Females (gender1 = +1):</strong></p>
+<ul>
+<li>Intercept = 218.50 + 32.75×(+1) = <strong>251.25</strong></li>
+<li>Slope of trial = 0.58 + 1.12×(+1) = <strong>1.70</strong> (getting better with practice!)</li>
+</ul>
+
+<p><strong>For Males (gender1 = -1):</strong></p>
+<ul>
+<li>Intercept = 218.50 + 32.75×(-1) = <strong>185.75</strong></li>
+<li>Slope of trial = 0.58 + 1.12×(-1) = <strong>-0.54</strong> (slightly getting worse!)</li>
+</ul>
+</div>
+
+<div class="key-point">
+<strong>Pattern:</strong> To get a specific group's prediction, plug in that group's contrast code (+1 or -1) into ALL terms that contain that variable. The interaction coefficient tells you how the slope of one variable changes per unit change in the other variable.
+</div>
+</section>
+
+<!-- ===== SECTION 3: THE BIG IDEA ===== -->
+<section id="big-idea">
+<h2>🎯 Getting p-values: The Big Idea</h2>
+
+<div class="card success">
+<h4>The Fundamental Question</h4>
+<p style="font-size:1.2em;text-align:center;color:#fff;margin:15px 0;">Does a predictor <strong>IMPROVE</strong> model fit?</p>
+</div>
+
+<h3>The Logic: Model Comparison</h3>
+<ol>
+<li>Run a model <strong>WITH</strong> the predictor (the "full" or "large" model)</li>
+<li>Run a model <strong>WITHOUT</strong> the predictor (the "reduced" or "small" model)</li>
+<li><strong>COMPARE</strong> the two models — is the full model significantly better?</li>
+</ol>
+
+<div class="comparison">
+<div style="border:2px solid var(--accent);border-radius:10px;padding:20px">
+<h4 style="color:var(--accent)">Large (Full) Model</h4>
+<pre><code>lmer(RT ~ 1 + Days + 
+  (1 + Days | Subject))</code></pre>
+<p>Contains the predictor we're testing</p>
+</div>
+<div style="border:2px solid var(--secondary);border-radius:10px;padding:20px">
+<h4 style="color:var(--secondary)">Small (Reduced) Model</h4>
+<pre><code>lmer(RT ~ 1 + 
+  (1 + Days | Subject))</code></pre>
+<p>Same model but WITHOUT that predictor</p>
+</div>
+</div>
+
+<div class="card warning">
+<h4>⚠️ Critical Rules</h4>
+<ul>
+<li><strong>Only NESTED models</strong> can be compared — the small model must be a special case of the large model (i.e., it's the same but with one or more predictors removed)</li>
+<li><strong>Random slopes STAY in the reduced model!</strong> We're testing <strong>fixed effects only</strong> — the random effects structure stays the same</li>
+<li>If you have <code>(1 + Days | Subject)</code> in the full model, the reduced model also keeps <code>(1 + Days | Subject)</code></li>
+</ul>
+</div>
+
+<div class="key-point">
+<strong>Why keep random slopes in the reduced model?</strong> Because the random slope captures individual differences in how much the effect varies — that variability still EXISTS even if we're testing whether the average (fixed) effect is zero. Removing the random slope would change what we're testing and inflate Type 1 error.
+</div>
+</section>
+
+<!-- ===== SECTION 4: METHOD 1 — LRT ===== -->
+<section id="lrt">
+<h2>📊 Method 1: Likelihood Ratio Test (LRT) with anova()</h2>
+
+<h3>How it Works</h3>
+<p>The LRT compares two nested models by looking at the difference in their <strong>deviances</strong> (deviance = -2 × log-likelihood). A larger deviance difference means the predictor improves the model more.</p>
+
+<div class="formula">χ² = Deviance<sub>small</sub> − Deviance<sub>large</sub></div>
+
+<p>This difference follows a <strong>chi-square distribution</strong> with df = number of parameters removed.</p>
+
+<h3>Sleep Study Example</h3>
+<pre><code># Full model (with Days)
+s_1 <- lmer(Reaction ~ 1 + Days + (1 + Days | Subject), 
+            data = sleepstudy, REML = TRUE)
+
+# Reduced model (without Days)
+s_1_noDays <- lmer(Reaction ~ 1 + (1 + Days | Subject), 
+                   data = sleepstudy, REML = TRUE)
+
+# Compare!
+anova(s_1_noDays, s_1)</code></pre>
+
+<div class="card example">
+<h4>Output:</h4>
+<pre><code>Data: sleepstudy
+Models:
+s_1_noDays: Reaction ~ 1 + (1 + Days | Subject)
+s_1:        Reaction ~ 1 + Days + (1 + Days | Subject)
+
+           npar    AIC    BIC  logLik deviance  Chisq Df Pr(>Chisq)    
+s_1_noDays    5 1785.5 1801.4 -887.74   1775.5                         
+s_1           6 1763.9 1783.1 -875.97   1751.9 23.537  1  1.226e-06 ***</code></pre>
+</div>
+
+<div class="card success">
+<h4>Reading the Output</h4>
+<ul>
+<li><strong>Chisq = 23.537</strong> — the test statistic (difference in deviances: 1775.5 − 1751.9 ≈ 23.5)</li>
+<li><strong>Df = 1</strong> — we removed 1 fixed effect (Days)</li>
+<li><strong>Pr(&gt;Chisq) = 1.226e-06</strong> — the p-value! Highly significant!</li>
+</ul>
+</div>
+
+<div class="card">
+<h4>⚠️ Important: anova() Automatically Refits with ML!</h4>
+<p>Even though we fitted models with <code>REML = TRUE</code>, <code>anova()</code> detects that the models differ in <strong>fixed effects</strong> and <strong>automatically refits both with ML (Maximum Likelihood)</strong>. This is correct — you should NOT use REML for comparing models that differ in fixed effects.</p>
+<p>You'll see the message: <code>refitting model(s) with ML (instead of REML)</code></p>
+</div>
+
+<h3>Write-up Example</h3>
+<div class="card example">
+<p><em>"The effect of days of sleep deprivation on reaction time was tested using a likelihood ratio test comparing the full model (including Days as a fixed effect) against a reduced model (without Days). Both models included random intercepts and random slopes for Days per Subject. The LRT was significant (χ²(1) = 23.54, p &lt; .001), indicating that days of sleep deprivation significantly predicted reaction time."</em></p>
+</div>
+</section>
+
+<!-- ===== SECTION 5: METHOD 2 — PBmodcomp ===== -->
+<section id="pb">
+<h2>🎲 Method 2: Bootstrapped LRT with PBmodcomp()</h2>
+
+<h3>Why Bootstrap?</h3>
+<p>The regular LRT relies on the assumption that the test statistic follows a chi-square distribution. This might not hold perfectly for mixed models (debated in the literature). The <strong>parametric bootstrap</strong> creates a reference distribution empirically — more robust!</p>
+
+<h3>How it Works</h3>
+<ol>
+<li>Simulate data from the <strong>small</strong> (null) model many times (default: 1000)</li>
+<li>For each simulation, fit both models and compute the LRT statistic</li>
+<li>Compare your actual LRT statistic to this simulated distribution</li>
+<li>p-value = proportion of simulated statistics ≥ your actual statistic</li>
+</ol>
+
+<pre><code>library(pbkrtest)
+
+# ⚠️ ORDER MATTERS: Large model FIRST, Small model SECOND!
+PBmodcomp(s_1, s_1_noDays)</code></pre>
+
+<div class="card warning">
+<h4>⚠️ Argument Order is OPPOSITE to anova()!</h4>
+<table>
+<tr><th>Function</th><th>Order</th></tr>
+<tr><td><code>anova()</code></td><td><code>anova(small, large)</code></td></tr>
+<tr><td><code>PBmodcomp()</code></td><td><code>PBmodcomp(Large, Small)</code> — LARGE FIRST!</td></tr>
+</table>
+</div>
+
+<div class="card example">
+<h4>Output:</h4>
+<pre><code>Parametric bootstrap test; time: 42.94 sec; samples: 1000 extremes: 0;
+large : Reaction ~ 1 + Days + (1 + Days | Subject)
+small : Reaction ~ 1 + (1 + Days | Subject)
+         stat    df  p.value    
+LRT    23.516  1.00 1.23e-06 ***
+PBtest 23.516        0.001   ***</code></pre>
+</div>
+
+<div class="card success">
+<h4>Which Line to Read?</h4>
+<ul>
+<li><strong>Read the PBtest line!</strong> — This is the actual bootstrapped p-value</li>
+<li>The LRT line is just the regular (non-bootstrapped) LRT for comparison</li>
+<li><strong>PBtest stat = 23.516, p = 0.001</strong></li>
+<li>"extremes: 0" means 0 out of 1000 simulated statistics were as extreme → p = 0/1000, reported as 0.001</li>
+</ul>
+</div>
+
+<h3>Increasing Simulations</h3>
+<pre><code># For more precision, increase nsim (default = 1000)
+PBmodcomp(s_1, s_1_noDays, nsim = 10000)</code></pre>
+<p>More simulations = more precise p-value, but takes longer.</p>
+
+<h3>Write-up Example</h3>
+<div class="card example">
+<p><em>"The effect of days of sleep deprivation was tested using a parametric bootstrapped likelihood ratio test (PBmodcomp from the pbkrtest package; 1000 simulations). The full model (with Days) fitted significantly better than the reduced model (without Days; PBtest = 23.52, p = .001), confirming that days of sleep deprivation significantly predicted reaction time."</em></p>
+</div>
+</section>
+
+<!-- ===== SECTION 6: METHOD 3 — KRmodcomp ===== -->
+<section id="kr">
+<h2>📐 Method 3: Kenward-Roger F-test with KRmodcomp()</h2>
+
+<h3>How it Works</h3>
+<p>The <strong>Kenward-Roger (K-R)</strong> approach approximates the degrees of freedom for an F-test. In mixed models, the degrees of freedom are ambiguous (not clearly defined like in simple ANOVA). K-R provides a principled approximation.</p>
+
+<pre><code>library(pbkrtest)
+
+# Large model first, Small model second (same order as PBmodcomp)
+KRmodcomp(s_1, s_1_noDays)</code></pre>
+
+<div class="card example">
+<h4>Output:</h4>
+<pre><code>large : Reaction ~ 1 + Days + (1 + Days | Subject)
+small : Reaction ~ 1 + (1 + Days | Subject)
+       stat    ndf    ddf F.scaling p.value    
+Ftest 45.853  1.000 17.000         1 3.264e-06 ***</code></pre>
+</div>
+
+<div class="card success">
+<h4>Reading the Output</h4>
+<ul>
+<li><strong>F(1, 17) = 45.853</strong> — the F statistic</li>
+<li><strong>ndf = 1</strong> — numerator degrees of freedom (1 parameter tested)</li>
+<li><strong>ddf = 17</strong> — denominator degrees of freedom (K-R approximation)</li>
+<li><strong>p = 3.264e-06</strong> — highly significant!</li>
+</ul>
+</div>
+
+<div class="card">
+<h4>Key Details About K-R</h4>
+<ul>
+<li><strong>Requires REML!</strong> If your model was fitted with ML, KRmodcomp will automatically refit with REML</li>
+<li>K-R is considered one of the <strong>best methods</strong> for getting p-values in mixed models (Luke, 2017)</li>
+<li>The denominator df may be a <strong>non-integer</strong> (e.g., F(1, 17.43)) — that's normal for K-R</li>
+<li>Relatively fast (no simulation needed)</li>
+</ul>
+</div>
+
+<h3>Write-up Example</h3>
+<div class="card example">
+<p><em>"The effect of days of sleep deprivation was tested using an F-test with Kenward-Roger degrees of freedom approximation. The effect was significant (F(1, 17) = 45.85, p &lt; .001), with reaction time increasing by an estimated 10.47 ms (SE = 1.55) per day of sleep deprivation."</em></p>
+</div>
+</section>
+
+<!-- ===== SECTION 7: TYPE 2 vs TYPE 3 ===== -->
+<section id="type23">
+<h2>⚖️ Type 2 vs Type 3 Tests (IMPORTANT!)</h2>
+
+<div class="card warning">
+<h4>⚠️ This Section is Critical for Models with Interactions!</h4>
+<p>Type 2 and Type 3 differ only when your model has an <strong>interaction</strong>. For models without interactions, they give the same result.</p>
+</div>
+
+<h3>What's the Difference?</h3>
+
+<div class="comparison">
+<div style="border:2px solid #43E97B;border-radius:10px;padding:20px">
+<h4 style="color:#43E97B">Type 2 Tests</h4>
+<p>Test each main effect <strong>in the presence of other main effects</strong>, but <strong>NOT the interaction</strong>.</p>
+<p><strong>To test A:</strong><br>
+Full: Y ~ A + B + A:B<br>
+Reduced: Y ~ <del>A</del> + B + <del>A:B</del></p>
+<p>→ Removes A AND the interaction!</p>
+</div>
+<div style="border:2px solid #FF6584;border-radius:10px;padding:20px">
+<h4 style="color:#FF6584">Type 3 Tests</h4>
+<p>Test each effect <strong>in the presence of ALL other effects</strong>, including the interaction.</p>
+<p><strong>To test A:</strong><br>
+Full: Y ~ A + B + A:B<br>
+Reduced: Y ~ <del>A</del> + B + A:B</p>
+<p>→ Removes ONLY A, keeps interaction!</p>
+</div>
+</div>
+
+<h3>Example: Testing "gender" in a Model with gender × trial Interaction</h3>
+<table>
+<tr><th>Test Type</th><th>Full Model</th><th>Reduced Model</th><th>What's Removed</th></tr>
+<tr><td><strong>Type 2</strong></td><td>distance ~ gender + trial + gender:trial</td><td>distance ~ trial</td><td>gender AND interaction</td></tr>
+<tr><td><strong>Type 3</strong></td><td>distance ~ gender + trial + gender:trial</td><td>distance ~ trial + gender:trial</td><td>ONLY gender</td></tr>
+</table>
+
+<div class="card">
+<h4>Which One Should You Use?</h4>
+<ul>
+<li><strong>Psychology / SPSS default = Type 3</strong></li>
+<li>Type 3 is more conservative — tests each effect while controlling for ALL other effects</li>
+<li>Type 2 has more power but can be misleading when interactions are present</li>
+<li>If there's NO interaction in the model → Type 2 = Type 3 (identical results!)</li>
+</ul>
+</div>
+
+<div class="card warning">
+<h4>⚠️ R's "Feature" — Can't Easily Drop Main Effect While Keeping Interaction</h4>
+<p>In R, you can't easily specify a model like <code>Y ~ B + A:B</code> (keeping interaction but dropping main effect A) because R's formula system doesn't handle this cleanly. This makes manually running Type 3 tests tricky.</p>
+<p><strong>Solution:</strong> Use convenience functions like <code>car::Anova()</code> or <code>afex::mixed()</code> which handle this for you!</p>
+</div>
+
+<div class="card warning">
+<h4>🚨 MUST Use Sum-to-Zero Contrasts for Type 3!</h4>
+<p>Type 3 tests are only meaningful with <strong>sum-to-zero contrasts</strong> (also called deviation coding or effect coding). Using treatment/dummy coding (R's default!) with Type 3 gives <strong>WRONG results</strong>!</p>
+<pre><code># Set sum-to-zero contrasts BEFORE fitting the model:
+contrasts(data$gender) <- contr.sum(2)  # For a 2-level factor
+
+# Or globally:
+options(contrasts = c("contr.sum", "contr.poly"))
+
+# Check current contrasts:
+contrasts(data$gender)</code></pre>
+<p><strong>Why?</strong> With treatment coding, the main effect of A tests A at the reference level of B (when B = 0), NOT the overall effect of A. Sum-to-zero coding makes the main effect represent the overall average effect.</p>
+</div>
+</section>
+
+<!-- ===== SECTION 8: CONVENIENCE FUNCTIONS ===== -->
+<section id="convenience">
+<h2>🛠️ Convenience Functions: car::Anova() and afex::mixed()</h2>
+
+<h3>car::Anova()</h3>
+<pre><code>library(car)
+
+# Type 3 Kenward-Roger F-tests
+Anova(model, type = 3, test.statistic = "F")</code></pre>
+
+<div class="card">
+<h4>car::Anova() Features</h4>
+<ul>
+<li>Computes <strong>Type 2 or Type 3</strong> tests — change with <code>type = 2</code> or <code>type = 3</code></li>
+<li>Uses <strong>Kenward-Roger</strong> degrees of freedom for F-tests</li>
+<li>Works on models fitted with <code>lmer()</code></li>
+<li>⚠️ You still need to set sum-to-zero contrasts yourself before fitting!</li>
+</ul>
+</div>
+
+<h3>afex::mixed() — The Recommended Approach</h3>
+<pre><code>library(afex)
+
+# Replaces lmer() — fits the model AND runs all tests automatically
+m <- mixed(distance ~ gender * c_num_trial + 
+             (1 + c_num_trial | participant),
+           data = cherry, method = "KR")</code></pre>
+
+<div class="card success">
+<h4>Why mixed() is Amazing</h4>
+<ul>
+<li><strong>Replaces lmer()</strong> — fits the model AND tests all fixed effects</li>
+<li><strong>Auto-runs all submodels</strong> — creates the correct reduced models for you</li>
+<li><strong>Auto-uses sum-to-zero contrasts</strong> — no need to set them manually!</li>
+<li><strong>Auto-checks centering</strong> — warns you if lower-order effects aren't centered</li>
+<li>Supports multiple methods for getting p-values</li>
+</ul>
+</div>
+
+<h3>Methods Available in mixed()</h3>
+<table>
+<tr><th>Method</th><th>Code</th><th>What it Does</th><th>Notes</th></tr>
+<tr><td><strong>Kenward-Roger</strong></td><td><code>method = "KR"</code></td><td>K-R F-test (recommended!)</td><td>Use <code>test_intercept = TRUE</code> if you want intercept tested too</td></tr>
+<tr><td><strong>Parametric Bootstrap</strong></td><td><code>method = "PB"</code></td><td>Bootstrapped LRT</td><td>Slow but robust; set <code>args_test = list(nsim = 10000)</code> for more sims</td></tr>
+<tr><td><strong>LRT</strong></td><td><code>method = "LRT"</code></td><td>Regular likelihood ratio test</td><td>Refits with ML automatically</td></tr>
+<tr><td><strong>Satterthwaite</strong></td><td><code>method = "S"</code></td><td>Satterthwaite df approximation</td><td>Similar to K-R; from lmerTest; less trusted than K-R</td></tr>
+</table>
+
+<h3>Working with mixed() Output</h3>
+<pre><code># Fit with KR
+m_kr <- mixed(Reaction ~ Days + (1 + Days | Subject),
+              data = sleepstudy, method = "KR")
+
+# View the ANOVA table (p-values!)
+anova(m_kr)
+# OR equivalently:
+m_kr  # just print the object
+
+# Access the tests directly
+m_kr$tests
+
+# Get the full lmer model summary
+summary(m_kr)
+
+# The underlying lmer model object is stored in:
+m_kr$full_model</code></pre>
+
+<div class="card example">
+<h4>Example Output from anova(mixed_object):</h4>
+<pre><code>Mixed Model Anova Table (Type 3 tests, KR-method)
+
+Model: Reaction ~ Days + (1 + Days | Subject)
+Data: sleepstudy
+
+Effect   df       F  p.value
+Days   1, 17  45.85  &lt;.001  ***</code></pre>
+</div>
+</section>
+
+<!-- ===== SECTION 9: PARALLEL COMPUTING ===== -->
+<section id="parallel">
+<h2>⚡ Speeding Up with Multiple Cores</h2>
+
+<p>Bootstrapping methods (PBmodcomp, bootMer, confint with bootstrap) can be <strong>slow</strong>. Use parallel processing to speed things up!</p>
+
+<h3>Setup</h3>
+<pre><code>library(parallel)
+
+# How many cores does your machine have?
+detectCores()
+# e.g., 8
+
+# Create a cluster (use fewer cores than you have — leave some for your OS!)
+cl <- makeCluster(detectCores() - 1)  # e.g., 7 cores
+
+# ⚠️ ALWAYS stop the cluster when done!
+stopCluster(cl)</code></pre>
+
+<h3>Using Parallel in Different Functions</h3>
+<pre><code># 1. In afex::mixed() — use the cl argument
+m_pb <- mixed(Reaction ~ Days + (1 + Days | Subject),
+              data = sleepstudy, method = "PB", cl = cl)
+
+# 2. In PBmodcomp() — use the cl argument
+PBmodcomp(s_1, s_1_noDays, nsim = 10000, cl = cl)
+
+# 3. In confint() — use the parallel argument (note: different name!)
+confint(s_1, method = "boot", nsim = 10000, parallel = "multicore")
+# On Windows, use: parallel = "snow"
+
+# 4. In bootMer() — use the parallel argument
+bootMer(s_1, FUN, nsim = 10000, parallel = "multicore")</code></pre>
+
+<div class="card">
+<h4>Quick Reference</h4>
+<table>
+<tr><th>Function</th><th>Argument</th><th>Value</th></tr>
+<tr><td><code>mixed()</code></td><td><code>cl</code></td><td>Cluster object from <code>makeCluster()</code></td></tr>
+<tr><td><code>PBmodcomp()</code></td><td><code>cl</code></td><td>Cluster object from <code>makeCluster()</code></td></tr>
+<tr><td><code>confint()</code></td><td><code>parallel</code></td><td><code>"multicore"</code> (Mac/Linux) or <code>"snow"</code> (Windows)</td></tr>
+<tr><td><code>bootMer()</code></td><td><code>parallel</code></td><td><code>"multicore"</code> (Mac/Linux) or <code>"snow"</code> (Windows)</td></tr>
+</table>
+</div>
+
+<div class="key-point">
+<strong>Don't forget:</strong> Always call <code>stopCluster(cl)</code> when you're done — otherwise those CPU cores stay reserved and your computer slows down!
+</div>
+</section>
+
+<!-- ===== SECTION 10: SUMMARY — WHICH METHOD? ===== -->
+<section id="summary">
+<h2>📋 Summary: Which Method to Use?</h2>
+
+<h3>Comparison Table</h3>
+<table>
+<tr><th>Method</th><th>Function</th><th>Type 2/3</th><th>Speed</th><th>Recommendation</th></tr>
+<tr><td><strong>K-R F-test</strong></td><td><code>KRmodcomp()</code> / <code>mixed(method="KR")</code></td><td>Both (via car or afex)</td><td>⚡ Fast</td><td>✅ <strong>Often recommended</strong> (Luke, 2017)</td></tr>
+<tr><td><strong>Satterthwaite</strong></td><td><code>mixed(method="S")</code></td><td>Both</td><td>⚡ Fast</td><td>⚠️ Similar to K-R, less trusted</td></tr>
+<tr><td><strong>Bootstrapped LRT</strong></td><td><code>PBmodcomp()</code> / <code>mixed(method="PB")</code></td><td>Both (via afex)</td><td>🐢 Slow</td><td>✅ <strong>Robust</strong>, good fallback</td></tr>
+<tr><td><strong>Regular LRT</strong></td><td><code>anova()</code> / <code>mixed(method="LRT")</code></td><td>Both (via afex)</td><td>⚡ Fast</td><td>⚠️ Debated for mixed models</td></tr>
+<tr><td><strong>Profile CIs</strong></td><td><code>confint(method="profile")</code></td><td>N/A</td><td>Medium</td><td>✅ Good for coefficients</td></tr>
+<tr><td><strong>Bootstrap CIs</strong></td><td><code>confint(method="boot")</code> / <code>bootMer()</code></td><td>N/A</td><td>🐢 Slow</td><td>✅ Good for coefficients</td></tr>
+<tr><td><strong>Wald χ²</strong></td><td><code>summary()</code> t-values</td><td>N/A</td><td>⚡ Instant</td><td>❌ <strong>NOT recommended!</strong></td></tr>
+</table>
+
+<h3>The Decision Tree</h3>
+<div class="card success">
+<h4>🌳 Recommended Strategy</h4>
+<ol>
+<li><strong>Start with K-R F-tests</strong> — <code>mixed(method = "KR")</code>
+  <ul><li>Fast, well-supported by simulation studies (Luke, 2017)</li></ul>
+</li>
+<li><strong>If K-R fails</strong> (convergence issues, very complex model) → <strong>Try Parametric Bootstrap</strong>
+  <ul><li><code>mixed(method = "PB")</code> — slower but robust</li></ul>
+</li>
+<li><strong>If PB is too slow</strong> (huge dataset, complex model) → <strong>Use regular LRT</strong>
+  <ul><li><code>mixed(method = "LRT")</code> — fast, debated but workable</li></ul>
+</li>
+</ol>
+<p style="margin-top:15px;color:var(--secondary);font-weight:bold;">❌ Do NOT use Wald chi-square tests (the t/z values from <code>summary()</code>) as your primary inference method for mixed models!</p>
+</div>
+
+<div class="card">
+<h4>Why Not Wald Tests?</h4>
+<ul>
+<li>The t-values in <code>summary()</code> don't come with p-values for a reason — the df are unknown</li>
+<li>Wald tests can be <strong>anti-conservative</strong> (too many false positives), especially with small samples</li>
+<li>They test a different question than model comparison</li>
+<li>All the other methods (K-R, PB, LRT) are model comparison approaches — more appropriate for mixed models</li>
+</ul>
+</div>
+</section>
+
+<!-- ===== SECTION 11: lmerTest WARNING ===== -->
+<section id="lmertest-warning">
+<h2>🚨 Important Warning: lme4 vs lmerTest</h2>
+
+<div class="card warning">
+<h4>⚠️ afex Loads lmerTest — Which Overrides lmer()!</h4>
+<p>When you load the <code>afex</code> package, it automatically loads <code>lmerTest</code>. The <code>lmerTest</code> package <strong>overrides</strong> the <code>lmer()</code> function from <code>lme4</code> with its own version!</p>
+</div>
+
+<h3>What's the Problem?</h3>
+<pre><code># After loading afex/lmerTest:
+m <- lmer(Reaction ~ Days + (1 + Days | Subject), data = sleepstudy)
+summary(m)
+
+# NOW summary() shows p-values using Satterthwaite approximation!
+# This is lmerTest's lmer, NOT lme4's lmer!</code></pre>
+
+<div class="comparison">
+<div style="border:2px solid var(--accent);border-radius:10px;padding:20px">
+<h4 style="color:var(--accent)">lme4::lmer()</h4>
+<p><code>summary()</code> shows t-values but <strong>NO p-values</strong> ✅</p>
+<p>This is intentional — p-values in mixed models are complicated</p>
+</div>
+<div style="border:2px solid var(--secondary);border-radius:10px;padding:20px">
+<h4 style="color:var(--secondary)">lmerTest::lmer()</h4>
+<p><code>summary()</code> adds p-values automatically ⚠️</p>
+<p>Uses Satterthwaite — not recommended as default</p>
+</div>
+</div>
+
+<h3>The Fix</h3>
+<pre><code># ALWAYS use the explicit namespace to be safe:
+m <- lme4::lmer(Reaction ~ Days + (1 + Days | Subject), 
+                data = sleepstudy)
+
+# This guarantees you're using lme4's lmer, 
+# regardless of what other packages are loaded!</code></pre>
+
+<div class="key-point">
+<strong>Rule of thumb:</strong> After loading <code>afex</code>, always write <code>lme4::lmer()</code> instead of just <code>lmer()</code>. This avoids accidentally getting lmerTest's p-values in <code>summary()</code>, which could be misleading. Use proper model comparison methods (K-R, PB, LRT) instead!
+</div>
+</section>
+
+<!-- ===== EXERCISES ===== -->
+<section id="exercises">
+<h2>✏️ Practice Exercises</h2>
+
+<div class="exercise">
+<h3>Exercise 1: Compute LRT by Hand</h3>
+<p>You run two nested models and get the following output:</p>
+<pre><code># Full model (with predictor "stress"):
+# logLik: -542.30    deviance: 1084.60    npar: 6
+
+# Reduced model (without "stress"):
+# logLik: -550.85    deviance: 1101.70    npar: 5</code></pre>
+<p>a) Compute the LRT chi-square statistic by hand.<br>
+b) How many degrees of freedom does this test have?<br>
+c) Using a chi-square table (or knowing that χ²(1) critical value at p = .001 is 10.83), is this result significant at p &lt; .001?<br>
+d) If the full model also had 2 extra fixed effects instead of 1, what would the df be?</p>
+<button class="reveal-btn" onclick="toggleAnswer('ex1')">Show Answer</button>
+<div id="ex1" class="answer">
+<p><strong>a)</strong> χ² = Deviance<sub>small</sub> − Deviance<sub>large</sub> = 1101.70 − 1084.60 = <strong>17.10</strong></p>
+<p><strong>b)</strong> df = difference in number of parameters = 6 − 5 = <strong>1</strong></p>
+<p><strong>c)</strong> <strong>Yes!</strong> 17.10 &gt; 10.83, so the result is significant at p &lt; .001. The predictor "stress" significantly improves model fit.</p>
+<p><strong>d)</strong> df = number of fixed effects removed = <strong>2</strong>. You'd use χ²(2) critical values instead.</p>
+</div>
+</div>
+
+<div class="exercise">
+<h3>Exercise 2: Type 2 vs Type 3 — Which Models to Compare?</h3>
+<p>You have the following full model for a study on exam scores:</p>
+<pre><code>lmer(score ~ anxiety * study_method + 
+       (1 + anxiety | student), data = exam_data)</code></pre>
+<p>This expands to: score ~ anxiety + study_method + anxiety:study_method</p>
+<p>For each scenario below, write the reduced model you'd compare against:</p>
+<p>a) <strong>Type 3 test</strong> for the main effect of <code>anxiety</code><br>
+b) <strong>Type 2 test</strong> for the main effect of <code>anxiety</code><br>
+c) <strong>Type 3 test</strong> for the interaction <code>anxiety:study_method</code><br>
+d) For models without any interaction (just <code>score ~ anxiety + study_method</code>), would Type 2 and Type 3 give different results for testing <code>anxiety</code>?</p>
+<button class="reveal-btn" onclick="toggleAnswer('ex2')">Show Answer</button>
+<div id="ex2" class="answer">
+<p><strong>a) Type 3 for anxiety:</strong> Remove ONLY anxiety, keep everything else (including interaction):<br>
+Reduced: <code>score ~ study_method + anxiety:study_method + (1 + anxiety | student)</code><br>
+(This is hard to specify in R, which is why we use car::Anova() or afex::mixed()!)</p>
+
+<p><strong>b) Type 2 for anxiety:</strong> Remove anxiety AND the interaction:<br>
+Reduced: <code>score ~ study_method + (1 + anxiety | student)</code></p>
+
+<p><strong>c) Type 3 for the interaction:</strong> Remove ONLY the interaction:<br>
+Reduced: <code>score ~ anxiety + study_method + (1 + anxiety | student)</code><br>
+(For the interaction term, Type 2 and Type 3 always give the same result!)</p>
+
+<p><strong>d) No!</strong> Without an interaction, Type 2 and Type 3 give <strong>identical results</strong>. The difference only matters when an interaction is in the model.</p>
+</div>
+</div>
+
+<div class="exercise">
+<h3>Exercise 3: Interpret PBmodcomp Output</h3>
+<p>You test whether the effect of "therapy_type" improves model fit:</p>
+<pre><code>PBmodcomp(full_model, reduced_model, nsim = 5000)
+
+# Output:
+# Parametric bootstrap test; time: 215.6 sec; samples: 5000; extremes: 23;
+# large : mood ~ therapy_type + weeks + (1 + weeks | patient)
+# small : mood ~ weeks + (1 + weeks | patient)
+#          stat    df  p.value    
+# LRT     8.234  1.00  0.00411 ** 
+# PBtest  8.234        0.0048  ** </code></pre>
+<p>a) Which line should you report — LRT or PBtest?<br>
+b) What does "extremes: 23" mean?<br>
+c) What is the p-value you should report?<br>
+d) Is therapy_type significant at α = .05? At α = .01?<br>
+e) Write a one-sentence result statement for a paper.</p>
+<button class="reveal-btn" onclick="toggleAnswer('ex3')">Show Answer</button>
+<div id="ex3" class="answer">
+<p><strong>a)</strong> Report the <strong>PBtest line</strong>! That's the actual bootstrapped result. The LRT line is the regular (non-bootstrapped) LRT for comparison.</p>
+<p><strong>b)</strong> "extremes: 23" means that out of 5000 bootstrap simulations, <strong>23 had a test statistic as extreme or more extreme</strong> than the observed statistic (8.234). This gives p ≈ 23/5000 = 0.0046, which rounds to 0.0048 as reported.</p>
+<p><strong>c)</strong> Report <strong>p = .005</strong> (the PBtest p-value of 0.0048, rounded).</p>
+<p><strong>d)</strong> Significant at <strong>α = .05: YES</strong> (0.0048 &lt; .05). At <strong>α = .01: YES</strong> (0.0048 &lt; .01).</p>
+<p><strong>e)</strong> <em>"A parametric bootstrapped likelihood ratio test (5000 simulations) indicated that therapy type significantly predicted mood improvement (PBtest = 8.23, p = .005)."</em></p>
+</div>
+</div>
+
+<div class="exercise">
+<h3>Exercise 4: Complete Analysis Pipeline</h3>
+<p>You have data from a study where 50 students complete math problems under two conditions (timed vs untimed) across 3 difficulty levels. Write the complete R code for:</p>
+<p>a) Setting up sum-to-zero contrasts<br>
+b) Fitting the model with <code>afex::mixed()</code> using K-R method<br>
+c) What would you do if the K-R method fails to converge?<br>
+d) Write a complete results paragraph reporting the interaction effect</p>
+<button class="reveal-btn" onclick="toggleAnswer('ex4')">Show Answer</button>
+<div id="ex4" class="answer">
+<p><strong>a) & b) Complete code:</strong></p>
+<pre><code># Load packages
+library(afex)
+library(lme4)
+
+# afex::mixed() auto-sets sum-to-zero contrasts, 
+# but if using lmer() directly:
+options(contrasts = c("contr.sum", "contr.poly"))
+
+# Fit with K-R method (recommended)
+m <- mixed(accuracy ~ condition * difficulty + 
+             (1 + condition * difficulty | student),
+           data = math_data, method = "KR")
+
+# If random effects are too complex, simplify:
+m <- mixed(accuracy ~ condition * difficulty + 
+             (1 + condition + difficulty | student),
+           data = math_data, method = "KR")
+
+# View results
+anova(m)
+summary(m)</code></pre>
+
+<p><strong>c) If K-R fails:</strong></p>
+<pre><code># Try parametric bootstrap instead:
+cl <- makeCluster(detectCores() - 1)
+m_pb <- mixed(accuracy ~ condition * difficulty + 
+                (1 + condition + difficulty | student),
+              data = math_data, method = "PB", cl = cl,
+              args_test = list(nsim = 10000))
+stopCluster(cl)
+
+# If PB is too slow, use regular LRT:
+m_lrt <- mixed(accuracy ~ condition * difficulty + 
+                 (1 + condition + difficulty | student),
+               data = math_data, method = "LRT")</code></pre>
+
+<p><strong>d) Example write-up (assuming significant interaction):</strong></p>
+<p><em>"We fitted a linear mixed-effects model predicting accuracy from condition (timed vs. untimed), difficulty level, and their interaction, with random intercepts and random slopes for condition and difficulty per student. Kenward-Roger F-tests (Type 3) revealed a significant interaction between condition and difficulty (F(2, 48.3) = 7.42, p = .002), indicating that the effect of time pressure on accuracy depended on problem difficulty. The main effect of condition was also significant (F(1, 49.1) = 12.85, p &lt; .001), as was the main effect of difficulty (F(2, 47.9) = 23.61, p &lt; .001). All models were fitted using the afex package (Singmann et al., 2023) with lme4 (Bates et al., 2015) as the backend."</em></p>
+</div>
+</div>
+</section>
+
+<!-- ===== QUIZ ===== -->
+<section id="quiz">
+<h2>🧪 Multiple Choice Quiz</h2>
+
+<div class="quiz"><h3>Question 1</h3><div class="quiz-q">
+<p>In a Likelihood Ratio Test (LRT), the test statistic is computed as:</p>
+<div class="options">
+<label><input type="radio" name="q1" value="a"> a) The ratio of the two models' R² values</label>
+<label><input type="radio" name="q1" value="b"> b) The difference in deviances between the small and large model</label>
+<label><input type="radio" name="q1" value="c"> c) The t-value from the summary() output</label>
+<label><input type="radio" name="q1" value="d"> d) The difference in AIC between the two models</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q1a')">Show Answer</button>
+<div id="q1a" class="answer">✅ <strong>b)</strong> The LRT statistic = Deviance<sub>small</sub> − Deviance<sub>large</sub>. Deviance = −2 × log-likelihood. This difference follows a chi-square distribution with df equal to the number of parameters removed. AIC includes a penalty term so it's not the same thing.</div></div>
+
+<div class="quiz"><h3>Question 2</h3><div class="quiz-q">
+<p>What is the key difference between Type 2 and Type 3 tests?</p>
+<div class="options">
+<label><input type="radio" name="q2" value="a"> a) Type 2 uses ML, Type 3 uses REML</label>
+<label><input type="radio" name="q2" value="b"> b) Type 2 tests each effect without controlling for the interaction; Type 3 tests each effect while keeping the interaction in the model</label>
+<label><input type="radio" name="q2" value="c"> c) Type 2 is for random effects, Type 3 is for fixed effects</label>
+<label><input type="radio" name="q2" value="d"> d) Type 2 is faster, Type 3 is more accurate for any model</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q2a')">Show Answer</button>
+<div id="q2a" class="answer">✅ <strong>b)</strong> Type 2 tests a main effect in the presence of other main effects but removes the interaction too. Type 3 tests each effect in the presence of ALL other effects, including interactions. They only differ when the model contains an interaction. Psychology/SPSS default is Type 3, but you MUST use sum-to-zero contrasts for Type 3 to be meaningful!</div></div>
+
+<div class="quiz"><h3>Question 3</h3><div class="quiz-q">
+<p>When should you prefer Kenward-Roger (K-R) F-tests over Parametric Bootstrap (PB)?</p>
+<div class="options">
+<label><input type="radio" name="q3" value="a"> a) Always — K-R is superior in every situation</label>
+<label><input type="radio" name="q3" value="b"> b) When you need fast results and K-R converges; use PB as a fallback if K-R fails</label>
+<label><input type="radio" name="q3" value="c"> c) Only for Bayesian models</label>
+<label><input type="radio" name="q3" value="d"> d) Only when you have fewer than 10 participants</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q3a')">Show Answer</button>
+<div id="q3a" class="answer">✅ <strong>b)</strong> K-R is fast and well-supported by simulation studies (Luke, 2017), so it's a good first choice. However, it can sometimes fail with very complex models. In that case, switch to Parametric Bootstrap (more robust but slower). The decision tree: K-R first → PB if fails → regular LRT if PB is too slow.</div></div>
+
+<div class="quiz"><h3>Question 4</h3><div class="quiz-q">
+<p>When you use <code>anova(small_model, large_model)</code> to compare models fitted with REML, what happens?</p>
+<div class="options">
+<label><input type="radio" name="q4" value="a"> a) It throws an error because you can't compare REML models</label>
+<label><input type="radio" name="q4" value="b"> b) It automatically refits both models with ML before comparing</label>
+<label><input type="radio" name="q4" value="c"> c) It compares them using REML deviances (which is incorrect)</label>
+<label><input type="radio" name="q4" value="d"> d) It converts to a Bayesian comparison automatically</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q4a')">Show Answer</button>
+<div id="q4a" class="answer">✅ <strong>b)</strong> <code>anova()</code> is smart — it detects that the models differ in fixed effects and <strong>automatically refits both with ML</strong> (Maximum Likelihood). You'll see the message "refitting model(s) with ML (instead of REML)". This is correct because REML should NOT be used for comparing models that differ in their fixed effects.</div></div>
+
+<div class="quiz"><h3>Question 5</h3><div class="quiz-q">
+<p>When testing a fixed effect using model comparison, what happens to the random slopes in the reduced model?</p>
+<div class="options">
+<label><input type="radio" name="q5" value="a"> a) They are removed along with the fixed effect</label>
+<label><input type="radio" name="q5" value="b"> b) They are automatically converted to random intercepts</label>
+<label><input type="radio" name="q5" value="c"> c) They STAY in the reduced model — we only remove the fixed effect</label>
+<label><input type="radio" name="q5" value="d"> d) They are halved to maintain model balance</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q5a')">Show Answer</button>
+<div id="q5a" class="answer">✅ <strong>c)</strong> The random slopes STAY in the reduced model! We're testing whether the average (fixed) effect is zero — the individual variability (random slopes) still exists regardless. For example, if testing Days: Full = <code>RT ~ Days + (1 + Days | Subject)</code>, Reduced = <code>RT ~ 1 + (1 + Days | Subject)</code>. The random slope for Days stays!</div></div>
+
+<div class="quiz"><h3>Question 6</h3><div class="quiz-q">
+<p>What advantage does <code>afex::mixed()</code> have over manually using <code>car::Anova()</code>?</p>
+<div class="options">
+<label><input type="radio" name="q6" value="a"> a) mixed() is faster because it skips model fitting</label>
+<label><input type="radio" name="q6" value="b"> b) mixed() automatically uses sum-to-zero contrasts and checks centering, while car::Anova() requires you to set contrasts manually</label>
+<label><input type="radio" name="q6" value="c"> c) mixed() uses Bayesian methods while car::Anova() uses frequentist methods</label>
+<label><input type="radio" name="q6" value="d"> d) mixed() only works with Type 3 tests while car::Anova() does both</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q6a')">Show Answer</button>
+<div id="q6a" class="answer">✅ <strong>b)</strong> <code>afex::mixed()</code> automatically sets sum-to-zero contrasts (critical for Type 3 tests!), checks whether lower-order effects are properly centered, and creates all the correct reduced models for you. With <code>car::Anova()</code>, you have to set contrasts manually before fitting the model, and if you forget, Type 3 results will be wrong!</div></div>
+
+<div class="quiz"><h3>Question 7</h3><div class="quiz-q">
+<p>Why are Wald chi-square tests (based on t/z-values from <code>summary()</code>) NOT recommended for mixed models?</p>
+<div class="options">
+<label><input type="radio" name="q7" value="a"> a) They are too conservative (miss real effects)</label>
+<label><input type="radio" name="q7" value="b"> b) They can be anti-conservative (too many false positives), especially with small samples, and the degrees of freedom are unknown</label>
+<label><input type="radio" name="q7" value="c"> c) They only work with Bayesian models</label>
+<label><input type="radio" name="q7" value="d"> d) They require balanced designs</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q7a')">Show Answer</button>
+<div id="q7a" class="answer">✅ <strong>b)</strong> Wald tests can be <strong>anti-conservative</strong> — they may give p-values that are too small, leading to more false positives than expected. The core problem is that the degrees of freedom in mixed models are ambiguous. That's why <code>lme4::lmer()</code> deliberately doesn't show p-values in <code>summary()</code>! Model comparison approaches (K-R, PB, LRT) are preferred.</div></div>
+
+<div class="quiz"><h3>Question 8</h3><div class="quiz-q">
+<p>After loading the <code>afex</code> package, you run <code>m <- lmer(...)</code> and notice that <code>summary(m)</code> now shows p-values. What happened and what should you do?</p>
+<div class="options">
+<label><input type="radio" name="q8" value="a"> a) This is normal — lme4 was updated to include p-values</label>
+<label><input type="radio" name="q8" value="b"> b) afex loaded lmerTest, which overrides lmer(). Use lme4::lmer() to get the original lme4 version</label>
+<label><input type="radio" name="q8" value="c"> c) The p-values are from Kenward-Roger and are perfectly fine to use</label>
+<label><input type="radio" name="q8" value="d"> d) You need to uninstall and reinstall lme4</label>
+</div></div>
+<button class="reveal-btn" onclick="toggleAnswer('q8a')">Show Answer</button>
+<div id="q8a" class="answer">✅ <strong>b)</strong> When <code>afex</code> is loaded, it also loads <code>lmerTest</code>, which <strong>overrides</strong> the <code>lmer()</code> function. lmerTest's version of lmer adds Satterthwaite p-values to <code>summary()</code>. To avoid this, always use <strong><code>lme4::lmer()</code></strong> explicitly. Don't rely on summary() p-values — use proper model comparison methods (K-R, PB, or LRT via <code>mixed()</code>).</div></div>
+
+</section>
+
+<!-- ===== KEY TAKEAWAYS ===== -->
+<section>
+<h2>📋 Key Takeaways — Class 4</h2>
+<div class="card success">
+<ol>
+<li><strong>p-values via model comparison:</strong> Fit model WITH predictor, fit model WITHOUT, compare the two</li>
+<li><strong>Random slopes STAY</strong> in the reduced model — only the fixed effect is removed</li>
+<li><strong>Method 1 — LRT:</strong> <code>anova(small, large)</code> → chi-square test; auto-refits with ML</li>
+<li><strong>Method 2 — Bootstrapped LRT:</strong> <code>PBmodcomp(Large, Small)</code> → more robust; read PBtest line!</li>
+<li><strong>Method 3 — K-R F-test:</strong> <code>KRmodcomp(Large, Small)</code> → recommended by Luke (2017); requires REML</li>
+<li><strong>Type 2 vs Type 3:</strong> Only differ with interactions! Type 3 = psychology default; requires sum-to-zero contrasts!</li>
+<li><strong>afex::mixed()</strong> is your best friend — auto-contrasts, auto-submodels, multiple methods (KR, PB, LRT, S)</li>
+<li><strong>Decision tree:</strong> K-R first → PB if fails → LRT as last resort</li>
+<li><strong>Parallel processing:</strong> Use <code>cl = makeCluster()</code> for PBmodcomp and mixed(method="PB")</li>
+<li><strong>Always use lme4::lmer()</strong> after loading afex, to avoid lmerTest's overridden lmer()</li>
+<li><strong>Never rely on Wald tests</strong> (summary() t-values) — use proper model comparison methods!</li>
+</ol>
+</div>
+</section>
+
+</div>
+<footer>
+<p>Made with 🐂 by Peelu for Riya ji | Radboud University | Linear Mixed-Effects Models Class 4</p>
+<p><a href="https://5hreyjind4l-ai.github.io/riya-mixed-models/" style="color:var(--primary)">Class 1</a> · <a href="https://5hreyjind4l-ai.github.io/riya-mixed-models-class2/" style="color:var(--primary)">Class 2</a> · <a href="https://5hreyjind4l-ai.github.io/riya-mixed-models-class3/" style="color:var(--primary)">Class 3</a></p>
+</footer>
+<script>function toggleAnswer(id){document.getElementById(id).classList.toggle('show')}</script>
+</body>
+</html>
